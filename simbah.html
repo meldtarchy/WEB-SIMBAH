@@ -1,0 +1,2248 @@
+<!doctype html>
+<html lang="id" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIMBAH - Sistem Informasi Sampah</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#16a34a',
+            secondary: '#f97316',
+            accent: '#22c55e',
+            dark: '#166534',
+            light: '#f0fdf4'
+          },
+          fontFamily: {
+            poppins: ['Poppins', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { font-family: 'Poppins', sans-serif; }
+    .gradient-bg {
+      background: linear-gradient(135deg, #16a34a 0%, #22c55e 50%, #f97316 100%);
+    }
+    .glass-effect {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+    }
+    .card-hover {
+      transition: all 0.3s ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 20px 40px rgba(22, 163, 74, 0.2);
+    }
+    .nav-link {
+      position: relative;
+    }
+    .nav-link::after {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      left: 0;
+      width: 0;
+      height: 2px;
+      background: #f97316;
+      transition: width 0.3s ease;
+    }
+    .nav-link:hover::after {
+      width: 100%;
+    }
+    .animate-float {
+      animation: float 3s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    .animate-pulse-slow {
+      animation: pulse 2s ease-in-out infinite;
+    }
+    .stat-card {
+      background: linear-gradient(145deg, #ffffff, #f0fdf4);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #16a34a, #22c55e);
+      transition: all 0.3s ease;
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #166534, #16a34a);
+      transform: scale(1.02);
+    }
+    .btn-secondary {
+      background: linear-gradient(135deg, #f97316, #fb923c);
+      transition: all 0.3s ease;
+    }
+    .btn-secondary:hover {
+      background: linear-gradient(135deg, #ea580c, #f97316);
+      transform: scale(1.02);
+    }
+    .sidebar-item {
+      transition: all 0.2s ease;
+    }
+    .sidebar-item:hover, .sidebar-item.active {
+      background: linear-gradient(90deg, rgba(22, 163, 74, 0.1), transparent);
+      border-left: 3px solid #16a34a;
+    }
+    .table-row:hover {
+      background: #f0fdf4;
+    }
+    .modal-overlay {
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(4px);
+    }
+    .page-transition {
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #f0fdf4; }
+    ::-webkit-scrollbar-thumb { background: #16a34a; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #166534; }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full bg-white">
+  <div id="app" class="h-full overflow-auto"></div>
+  <script>
+    // ============= CONFIGURATION =============
+    const defaultConfig = {
+      company_name: 'SIMBAH',
+      company_slogan: 'Sampah Berharga, Masa Depan Terjaga',
+      contact_phone: '+62 812 3456 7890',
+      contact_email: 'info@simbah.co.id',
+      primary_color: '#16a34a',
+      secondary_color: '#f97316',
+      text_color: '#1f2937',
+      background_color: '#ffffff',
+      surface_color: '#f0fdf4',
+      font_family: 'Poppins'
+    };
+
+    let config = { ...defaultConfig };
+
+    // ============= APPLICATION STATE =============
+    let currentView = 'visitor';
+    let currentPage = 'home';
+    let isLoggedIn = false;
+    let userRole = null;
+    let currentUser = null;
+    let showMobileMenu = false;
+    let showModal = null;
+
+    // ============= SAMPLE DATA =============
+    const wasteTypes = [
+      { id: 1, name: 'Kardus/Karton', price: 2500, unit: 'kg', category: 'Kertas', icon: '📦' },
+      { id: 2, name: 'Kertas HVS', price: 2000, unit: 'kg', category: 'Kertas', icon: '📄' },
+      { id: 3, name: 'Botol Plastik (PET)', price: 3500, unit: 'kg', category: 'Plastik', icon: '🍶' },
+      { id: 4, name: 'Plastik Keras (HDPE)', price: 4000, unit: 'kg', category: 'Plastik', icon: '🪣' },
+      { id: 5, name: 'Aluminium/Kaleng', price: 12000, unit: 'kg', category: 'Logam', icon: '🥫' },
+      { id: 6, name: 'Besi/Logam', price: 5000, unit: 'kg', category: 'Logam', icon: '🔩' },
+      { id: 7, name: 'Botol Kaca', price: 500, unit: 'kg', category: 'Kaca', icon: '🫙' },
+      { id: 8, name: 'Elektronik (E-Waste)', price: 8000, unit: 'kg', category: 'Elektronik', icon: '📱' }
+    ];
+
+    const transactions = [
+      { id: 1, date: '2025-01-15', wasteType: 'Kardus/Karton', weight: 150, price: 2500, total: 375000, customer: 'PT Maju Jaya' },
+      { id: 2, date: '2025-01-15', wasteType: 'Botol Plastik (PET)', weight: 80, price: 3500, total: 280000, customer: 'CV Berkah' },
+      { id: 3, date: '2025-01-14', wasteType: 'Aluminium/Kaleng', weight: 45, price: 12000, total: 540000, customer: 'Toko Sejahtera' },
+      { id: 4, date: '2025-01-14', wasteType: 'Kertas HVS', weight: 200, price: 2000, total: 400000, customer: 'Bank ABC' },
+      { id: 5, date: '2025-01-13', wasteType: 'Besi/Logam', weight: 300, price: 5000, total: 1500000, customer: 'Pabrik XYZ' }
+    ];
+
+    const jobApplicants = [
+      { id: 1, name: 'Budi Santoso', email: 'budi@email.com', phone: '081234567890', position: 'Operator Sortir', status: 'review', appliedDate: '2025-01-10' },
+      { id: 2, name: 'Siti Rahayu', email: 'siti@email.com', phone: '082345678901', position: 'Admin Gudang', status: 'accepted', appliedDate: '2025-01-08' },
+      { id: 3, name: 'Ahmad Fauzi', email: 'ahmad@email.com', phone: '083456789012', position: 'Driver', status: 'rejected', appliedDate: '2025-01-05' },
+      { id: 4, name: 'Dewi Lestari', email: 'dewi@email.com', phone: '084567890123', position: 'Customer Service', status: 'interview', appliedDate: '2025-01-12' }
+    ];
+
+    const galleryItems = [
+      { id: 1, type: 'photo', title: 'Gudang Penyimpanan', category: 'Fasilitas' },
+      { id: 2, type: 'photo', title: 'Tim Sortir Bekerja', category: 'Aktivitas' },
+      { id: 3, type: 'photo', title: 'Proses Penimbangan', category: 'Aktivitas' },
+      { id: 4, type: 'photo', title: 'Armada Pengangkut', category: 'Fasilitas' },
+      { id: 5, type: 'photo', title: 'Pelatihan Karyawan', category: 'Event' },
+      { id: 6, type: 'video', title: 'Proses Daur Ulang', category: 'Aktivitas' }
+    ];
+
+    const faqData = [
+      { q: 'Jenis sampah apa saja yang diterima?', a: 'Kami menerima berbagai jenis sampah anorganik seperti kertas, kardus, plastik, logam, kaca, dan elektronik. Sampah organik tidak kami terima.', icon: '📦' },
+      { q: 'Berapa minimal berat sampah yang bisa dijual?', a: 'Minimal 5 kg untuk pengantaran langsung ke gudang kami. Untuk layanan jemput, minimal 50 kg.', icon: '⚖️' },
+      { q: 'Bagaimana cara pembayaran?', a: 'Pembayaran dilakukan secara tunai langsung setelah penimbangan atau transfer bank maksimal 1x24 jam.', icon: '💳' },
+      { q: 'Kapan jam operasional SIMBAH?', a: 'Kami beroperasi Senin-Sabtu pukul 08.00-17.00 WIB. Minggu dan hari libur nasional tutup.', icon: '🕐' }
+    ];
+
+    const users = [
+      { id: 1, name: 'Admin SIMBAH', email: 'admin@simbah.co.id', role: 'admin', password: 'admin123' },
+      { id: 2, name: 'Budi Santoso', email: 'budi@email.com', role: 'applicant', password: 'user123' }
+    ];
+
+    // ============= UTILITY FUNCTIONS =============
+    function formatCurrency(amount) {
+      return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount);
+    }
+
+    function formatDate(dateStr) {
+      return new Date(dateStr).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
+    function getStatusBadge(status) {
+      const badges = {
+        'review': '<span class="px-3 py-1 text-xs font-medium bg-yellow-100 text-yellow-800 rounded-full">📋 Direview</span>',
+        'interview': '<span class="px-3 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded-full">🗣️ Interview</span>',
+        'accepted': '<span class="px-3 py-1 text-xs font-medium bg-green-100 text-green-800 rounded-full">✅ Diterima</span>',
+        'rejected': '<span class="px-3 py-1 text-xs font-medium bg-red-100 text-red-800 rounded-full">❌ Ditolak</span>'
+      };
+      return badges[status] || status;
+    }
+
+    // ============= RENDER FUNCTIONS =============
+    function render() {
+      const app = document.getElementById('app');
+      
+      if (currentView === 'visitor') {
+        app.innerHTML = renderVisitorLayout();
+      } else if (currentView === 'admin') {
+        app.innerHTML = renderAdminLayout();
+      } else if (currentView === 'applicant') {
+        app.innerHTML = renderApplicantLayout();
+      }
+
+      attachEventListeners();
+    }
+
+    // ============= VISITOR LAYOUT =============
+    function renderVisitorLayout() {
+      return `
+        <div class="min-h-full flex flex-col">
+          ${renderVisitorHeader()}
+          <main class="flex-1">
+            ${renderVisitorPage()}
+          </main>
+          ${renderVisitorFooter()}
+        </div>
+        ${showModal ? renderModal() : ''}
+      `;
+    }
+
+    function renderVisitorHeader() {
+      return `
+        <header class="glass-effect sticky top-0 z-50 border-b border-green-100">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 lg:h-20">
+              <!-- Logo -->
+              <div class="flex items-center gap-3 cursor-pointer" onclick="navigateTo('home')">
+                <div class="w-10 h-10 lg:w-12 lg:h-12 gradient-bg rounded-xl flex items-center justify-center shadow-lg">
+                  <span class="text-white text-xl lg:text-2xl">♻️</span>
+                </div>
+                <div>
+                  <h1 class="text-xl lg:text-2xl font-bold text-primary" id="header-company-name">${config.company_name}</h1>
+                  <p class="text-xs text-gray-500 hidden sm:block">Sistem Informasi Sampah</p>
+                </div>
+              </div>
+
+              <!-- Desktop Navigation -->
+              <nav class="hidden lg:flex items-center gap-8">
+                <a onclick="navigateTo('home')" class="nav-link text-gray-700 hover:text-primary font-medium cursor-pointer ${currentPage === 'home' ? 'text-primary' : ''}">Home</a>
+                <a onclick="navigateTo('profile')" class="nav-link text-gray-700 hover:text-primary font-medium cursor-pointer ${currentPage === 'profile' ? 'text-primary' : ''}">Profil</a>
+                <a onclick="navigateTo('prices')" class="nav-link text-gray-700 hover:text-primary font-medium cursor-pointer ${currentPage === 'prices' ? 'text-primary' : ''}">Harga Sampah</a>
+                <a onclick="navigateTo('gallery')" class="nav-link text-gray-700 hover:text-primary font-medium cursor-pointer ${currentPage === 'gallery' ? 'text-primary' : ''}">Galeri</a>
+                <a onclick="navigateTo('careers')" class="nav-link text-gray-700 hover:text-primary font-medium cursor-pointer ${currentPage === 'careers' ? 'text-primary' : ''}">Karir</a>
+                <a onclick="navigateTo('faq')" class="nav-link text-gray-700 hover:text-primary font-medium cursor-pointer ${currentPage === 'faq' ? 'text-primary' : ''}">FAQ</a>
+              </nav>
+
+              <!-- Auth Buttons -->
+              <div class="hidden lg:flex items-center gap-3">
+                <button onclick="openModal('login')" class="px-5 py-2 text-primary border-2 border-primary rounded-xl font-medium hover:bg-green-50 transition-all">Masuk</button>
+                <button onclick="openModal('register')" class="btn-secondary px-5 py-2 text-white rounded-xl font-medium shadow-lg">Daftar</button>
+              </div>
+
+              <!-- Mobile Menu Button -->
+              <button onclick="toggleMobileMenu()" class="lg:hidden p-2 text-gray-700 hover:text-primary">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  ${showMobileMenu ? '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>' : '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>'}
+                </svg>
+              </button>
+            </div>
+
+            <!-- Mobile Menu -->
+            ${showMobileMenu ? `
+              <div class="lg:hidden py-4 border-t border-green-100">
+                <nav class="flex flex-col gap-2">
+                  <a onclick="navigateTo('home')" class="px-4 py-2 text-gray-700 hover:bg-green-50 rounded-lg cursor-pointer ${currentPage === 'home' ? 'bg-green-50 text-primary' : ''}">Home</a>
+                  <a onclick="navigateTo('profile')" class="px-4 py-2 text-gray-700 hover:bg-green-50 rounded-lg cursor-pointer ${currentPage === 'profile' ? 'bg-green-50 text-primary' : ''}">Profil Perusahaan</a>
+                  <a onclick="navigateTo('prices')" class="px-4 py-2 text-gray-700 hover:bg-green-50 rounded-lg cursor-pointer ${currentPage === 'prices' ? 'bg-green-50 text-primary' : ''}">Harga Sampah</a>
+                  <a onclick="navigateTo('gallery')" class="px-4 py-2 text-gray-700 hover:bg-green-50 rounded-lg cursor-pointer ${currentPage === 'gallery' ? 'bg-green-50 text-primary' : ''}">Galeri</a>
+                  <a onclick="navigateTo('careers')" class="px-4 py-2 text-gray-700 hover:bg-green-50 rounded-lg cursor-pointer ${currentPage === 'careers' ? 'bg-green-50 text-primary' : ''}">Lamar Kerja</a>
+                  <a onclick="navigateTo('faq')" class="px-4 py-2 text-gray-700 hover:bg-green-50 rounded-lg cursor-pointer ${currentPage === 'faq' ? 'bg-green-50 text-primary' : ''}">FAQ</a>
+                  <div class="flex gap-2 mt-4 px-4">
+                    <button onclick="openModal('login')" class="flex-1 py-2 text-primary border-2 border-primary rounded-xl font-medium">Masuk</button>
+                    <button onclick="openModal('register')" class="flex-1 btn-secondary py-2 text-white rounded-xl font-medium">Daftar</button>
+                  </div>
+                </nav>
+              </div>
+            ` : ''}
+          </div>
+        </header>
+      `;
+    }
+
+    function renderVisitorPage() {
+      const pages = {
+        'home': renderHomePage,
+        'profile': renderProfilePage,
+        'prices': renderPricesPage,
+        'gallery': renderGalleryPage,
+        'careers': renderCareersPage,
+        'faq': renderFAQPage
+      };
+      return `<div class="page-transition">${(pages[currentPage] || renderHomePage)()}</div>`;
+    }
+
+    function renderHomePage() {
+      return `
+        <!-- Hero Section -->
+        <section class="relative overflow-hidden">
+          <div class="absolute inset-0 gradient-bg opacity-10"></div>
+          <div class="absolute top-20 right-10 w-72 h-72 bg-green-300 rounded-full blur-3xl opacity-20 animate-pulse-slow"></div>
+          <div class="absolute bottom-10 left-10 w-96 h-96 bg-orange-300 rounded-full blur-3xl opacity-20 animate-pulse-slow"></div>
+          
+          <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
+            <div class="grid lg:grid-cols-2 gap-12 items-center">
+              <div class="space-y-6">
+                <div class="inline-flex items-center gap-2 px-4 py-2 bg-green-100 rounded-full text-primary text-sm font-medium">
+                  <span>🌱</span> Platform Pengelolaan Sampah #1 di Indonesia
+                </div>
+                <h1 class="text-4xl lg:text-6xl font-bold text-gray-900 leading-tight">
+                  <span class="text-primary">${config.company_name}</span>
+                  <br>
+                  <span class="text-secondary" id="hero-slogan">${config.company_slogan}</span>
+                </h1>
+                <p class="text-lg text-gray-600 leading-relaxed">
+                  Kami membantu Anda mengubah sampah menjadi berkah. Jual sampah Anda dengan harga terbaik dan ikut berkontribusi dalam menjaga lingkungan untuk generasi mendatang.
+                </p>
+                <div class="flex flex-wrap gap-4">
+                  <button onclick="navigateTo('prices')" class="btn-primary px-8 py-4 text-white rounded-2xl font-semibold shadow-xl text-lg">
+                    💰 Cek Harga Sampah
+                  </button>
+                  <button onclick="openModal('register')" class="px-8 py-4 border-2 border-primary text-primary rounded-2xl font-semibold hover:bg-green-50 transition-all text-lg">
+                    📝 Daftar Sekarang
+                  </button>
+                </div>
+                <div class="flex items-center gap-6 pt-4">
+                  <div class="flex -space-x-3">
+                    <div class="w-10 h-10 bg-green-500 rounded-full border-2 border-white flex items-center justify-center text-white text-sm">👤</div>
+                    <div class="w-10 h-10 bg-orange-500 rounded-full border-2 border-white flex items-center justify-center text-white text-sm">👤</div>
+                    <div class="w-10 h-10 bg-green-600 rounded-full border-2 border-white flex items-center justify-center text-white text-sm">👤</div>
+                    <div class="w-10 h-10 bg-orange-600 rounded-full border-2 border-white flex items-center justify-center text-white text-sm">+5K</div>
+                  </div>
+                  <p class="text-sm text-gray-600"><span class="font-bold text-primary">5,000+</span> pelanggan sudah bergabung</p>
+                </div>
+              </div>
+              
+              <div class="relative">
+                <div class="relative z-10 bg-white rounded-3xl shadow-2xl p-8 transform rotate-3 hover:rotate-0 transition-transform duration-500">
+                  <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-gradient-to-br from-green-50 to-green-100 rounded-2xl p-6 text-center">
+                      <div class="text-4xl mb-2">📦</div>
+                      <div class="text-2xl font-bold text-primary">1.5M</div>
+                      <div class="text-sm text-gray-600">Kg Sampah</div>
+                    </div>
+                    <div class="bg-gradient-to-br from-orange-50 to-orange-100 rounded-2xl p-6 text-center">
+                      <div class="text-4xl mb-2">💵</div>
+                      <div class="text-2xl font-bold text-secondary">2.8M</div>
+                      <div class="text-sm text-gray-600">Total Transaksi</div>
+                    </div>
+                    <div class="bg-gradient-to-br from-green-50 to-green-100 rounded-2xl p-6 text-center">
+                      <div class="text-4xl mb-2">🏢</div>
+                      <div class="text-2xl font-bold text-primary">500+</div>
+                      <div class="text-sm text-gray-600">Mitra Bisnis</div>
+                    </div>
+                    <div class="bg-gradient-to-br from-orange-50 to-orange-100 rounded-2xl p-6 text-center">
+                      <div class="text-4xl mb-2">🌍</div>
+                      <div class="text-2xl font-bold text-secondary">30+</div>
+                      <div class="text-sm text-gray-600">Kota Terjangkau</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="absolute -bottom-6 -right-6 w-32 h-32 bg-gradient-to-br from-green-400 to-green-600 rounded-2xl -z-10"></div>
+                <div class="absolute -top-6 -left-6 w-24 h-24 bg-gradient-to-br from-orange-400 to-orange-600 rounded-2xl -z-10"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Why Choose SIMBAH Section -->
+        <section class="py-16 lg:py-24 bg-gradient-to-b from-white to-green-50">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+              <span class="inline-block px-4 py-2 bg-green-100 text-primary rounded-full text-sm font-medium mb-4">Keunggulan Kami</span>
+              <h2 class="text-3xl lg:text-4xl font-bold text-gray-900 mb-4">Mengapa Memilih SIMBAH?</h2>
+              <p class="text-gray-600 max-w-2xl mx-auto">Kami berkomitmen memberikan solusi terbaik untuk pengelolaan sampah yang berkelanjutan dan menguntungkan</p>
+            </div>
+            
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div class="card-hover bg-white rounded-2xl p-6 shadow-lg border border-green-100">
+                <div class="w-14 h-14 bg-gradient-to-br from-green-400 to-green-600 rounded-2xl flex items-center justify-center text-2xl text-white mb-4 shadow-lg">🏆</div>
+                <h3 class="text-xl font-bold text-gray-900 mb-2">Harga Terbaik</h3>
+                <p class="text-gray-600 text-sm">Kami memberikan harga paling kompetitif di pasaran dengan sistem yang transparan dan adil</p>
+              </div>
+              <div class="card-hover bg-white rounded-2xl p-6 shadow-lg border border-orange-100">
+                <div class="w-14 h-14 bg-gradient-to-br from-orange-400 to-orange-600 rounded-2xl flex items-center justify-center text-2xl text-white mb-4 shadow-lg">✅</div>
+                <h3 class="text-xl font-bold text-gray-900 mb-2">Terpercaya & Profesional</h3>
+                <p class="text-gray-600 text-sm">Berpengalaman lebih dari 8 tahun dengan sertifikasi dan izin resmi dari pemerintah</p>
+              </div>
+              <div class="card-hover bg-white rounded-2xl p-6 shadow-lg border border-green-100">
+                <div class="w-14 h-14 bg-gradient-to-br from-green-400 to-green-600 rounded-2xl flex items-center justify-center text-2xl text-white mb-4 shadow-lg">🌍</div>
+                <h3 class="text-xl font-bold text-gray-900 mb-2">Ramah Lingkungan</h3>
+                <p class="text-gray-600 text-sm">Kami mendukung ekonomi sirkular dan program daur ulang untuk planet yang lebih sehat</p>
+              </div>
+              <div class="card-hover bg-white rounded-2xl p-6 shadow-lg border border-orange-100">
+                <div class="w-14 h-14 bg-gradient-to-br from-orange-400 to-orange-600 rounded-2xl flex items-center justify-center text-2xl text-white mb-4 shadow-lg">⚡</div>
+                <h3 class="text-xl font-bold text-gray-900 mb-2">Cepat & Efisien</h3>
+                <p class="text-gray-600 text-sm">Proses yang cepat, mulai dari jemput, timbang, hingga pembayaran dalam waktu singkat</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Vision & Mission Section -->
+        <section class="py-16 lg:py-24 bg-white">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid lg:grid-cols-2 gap-12 items-center">
+              <!-- Vision -->
+              <div class="card-hover bg-gradient-to-br from-primary via-green-500 to-green-600 rounded-3xl p-8 lg:p-12 text-white shadow-2xl">
+                <div class="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center text-4xl mb-6">👁️</div>
+                <h2 class="text-3xl font-bold mb-4">Visi Kami</h2>
+                <p class="text-lg leading-relaxed text-green-50">
+                  Menjadi perusahaan pengelolaan sampah terdepan yang berkontribusi nyata dalam menciptakan <span class="font-bold">Indonesia bersih dan berkelanjutan pada tahun 2030</span>.
+                </p>
+                <div class="mt-8 pt-8 border-t border-white/30 space-y-3">
+                  <div class="flex items-start gap-3">
+                    <span class="text-2xl">🌱</span>
+                    <p class="text-green-100">Membangun masa depan yang hijau dan terjaga untuk generasi mendatang</p>
+                  </div>
+                  <div class="flex items-start gap-3">
+                    <span class="text-2xl">♻️</span>
+                    <p class="text-green-100">Mengoptimalkan potensi sampah menjadi sumber daya berharga</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Mission -->
+              <div class="space-y-6">
+                <h2 class="text-3xl lg:text-4xl font-bold text-gray-900 mb-8">Misi Kami</h2>
+                
+                <div class="card-hover bg-gradient-to-br from-green-50 to-green-100 rounded-2xl p-6 border-l-4 border-primary">
+                  <div class="flex items-start gap-4">
+                    <span class="text-3xl flex-shrink-0">🤝</span>
+                    <div>
+                      <h3 class="font-bold text-gray-900 mb-2 text-lg">Layanan Profesional & Terpercaya</h3>
+                      <p class="text-gray-700">Menyediakan layanan pengelolaan sampah yang profesional, transparan, dan dapat diandalkan oleh semua kalangan masyarakat.</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card-hover bg-gradient-to-br from-orange-50 to-orange-100 rounded-2xl p-6 border-l-4 border-secondary">
+                  <div class="flex items-start gap-4">
+                    <span class="text-3xl flex-shrink-0">💰</span>
+                    <div>
+                      <h3 class="font-bold text-gray-900 mb-2 text-lg">Harga Adil & Menguntungkan</h3>
+                      <p class="text-gray-700">Memberikan harga terbaik dan sistem pembayaran yang adil kepada setiap pelanggan tanpa biaya tersembunyi.</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card-hover bg-gradient-to-br from-green-50 to-green-100 rounded-2xl p-6 border-l-4 border-primary">
+                  <div class="flex items-start gap-4">
+                    <span class="text-3xl flex-shrink-0">🌍</span>
+                    <div>
+                      <h3 class="font-bold text-gray-900 mb-2 text-lg">Ekonomi Sirkular & Daur Ulang</h3>
+                      <p class="text-gray-700">Mendukung program daur ulang dan ekonomi sirkular untuk mengurangi limbah dan menjaga kelestarian lingkungan.</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card-hover bg-gradient-to-br from-orange-50 to-orange-100 rounded-2xl p-6 border-l-4 border-secondary">
+                  <div class="flex items-start gap-4">
+                    <span class="text-3xl flex-shrink-0">👥</span>
+                    <div>
+                      <h3 class="font-bold text-gray-900 mb-2 text-lg">Pemberdayaan Masyarakat</h3>
+                      <p class="text-gray-700">Menciptakan lapangan kerja dan pemberdayaan ekonomi masyarakat melalui program pelatihan dan pengembangan SDM.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Stats Section -->
+        <section class="py-16 gradient-bg">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-6">
+              <div class="text-center text-white">
+                <div class="text-4xl lg:text-5xl font-bold mb-2">1.5M+</div>
+                <div class="text-green-100">Kg Sampah Terkelola</div>
+              </div>
+              <div class="text-center text-white">
+                <div class="text-4xl lg:text-5xl font-bold mb-2">5,000+</div>
+                <div class="text-green-100">Pelanggan Aktif</div>
+              </div>
+              <div class="text-center text-white">
+                <div class="text-4xl lg:text-5xl font-bold mb-2">500+</div>
+                <div class="text-green-100">Mitra Bisnis</div>
+              </div>
+              <div class="text-center text-white">
+                <div class="text-4xl lg:text-5xl font-bold mb-2">8+</div>
+                <div class="text-green-100">Tahun Pengalaman</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Waste Types Preview -->
+        <section class="py-16 lg:py-24">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+              <span class="inline-block px-4 py-2 bg-green-100 text-primary rounded-full text-sm font-medium mb-4">Jenis Sampah</span>
+              <h2 class="text-3xl lg:text-4xl font-bold text-gray-900 mb-4">Sampah yang Kami Terima</h2>
+              <p class="text-gray-600 max-w-2xl mx-auto">Berbagai jenis sampah anorganik dengan harga kompetitif</p>
+            </div>
+            
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+              ${wasteTypes.slice(0, 8).map(waste => `
+                <div class="card-hover bg-white rounded-2xl p-6 shadow-md border border-gray-100 text-center">
+                  <div class="text-4xl mb-3">${waste.icon}</div>
+                  <h3 class="font-semibold text-gray-900 mb-1">${waste.name}</h3>
+                  <p class="text-primary font-bold">${formatCurrency(waste.price)}/kg</p>
+                </div>
+              `).join('')}
+            </div>
+            
+            <div class="text-center mt-10">
+              <button onclick="navigateTo('prices')" class="btn-primary px-8 py-3 text-white rounded-xl font-semibold shadow-lg">
+                Lihat Semua Harga →
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Social Media Section -->
+        <section class="py-16 bg-gradient-to-b from-green-50 to-white">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <h2 class="text-2xl lg:text-3xl font-bold text-gray-900 mb-8">Ikuti Kami di Media Sosial</h2>
+            <div class="flex justify-center gap-6">
+              <a href="#" class="card-hover w-16 h-16 bg-gradient-to-br from-pink-500 to-rose-500 rounded-2xl flex items-center justify-center text-white text-2xl shadow-lg">📷</a>
+              <a href="#" class="card-hover w-16 h-16 bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl flex items-center justify-center text-white text-2xl shadow-lg">📘</a>
+              <a href="#" class="card-hover w-16 h-16 bg-gradient-to-br from-gray-800 to-black rounded-2xl flex items-center justify-center text-white text-2xl shadow-lg">🎵</a>
+              <a href="#" class="card-hover w-16 h-16 bg-gradient-to-br from-green-500 to-green-600 rounded-2xl flex items-center justify-center text-white text-2xl shadow-lg">📱</a>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderProfilePage() {
+      return `
+        <section class="py-12 lg:py-20">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <!-- Header -->
+            <div class="text-center mb-16">
+              <span class="inline-block px-4 py-2 bg-green-100 text-primary rounded-full text-sm font-medium mb-4">Tentang Kami</span>
+              <h1 class="text-3xl lg:text-5xl font-bold text-gray-900 mb-4">Profil Perusahaan</h1>
+              <p class="text-gray-600 max-w-2xl mx-auto">Mengenal lebih dekat ${config.company_name} dan komitmen kami dalam pengelolaan sampah berkelanjutan</p>
+            </div>
+
+            <!-- History -->
+            <div class="grid lg:grid-cols-2 gap-12 items-center mb-20">
+              <div class="relative">
+                <div class="bg-gradient-to-br from-green-100 to-green-200 rounded-3xl p-8 lg:p-12">
+                  <div class="text-8xl text-center opacity-50">🏭</div>
+                </div>
+                <div class="absolute -bottom-4 -right-4 w-24 h-24 bg-secondary rounded-2xl -z-10"></div>
+              </div>
+              <div class="space-y-6">
+                <h2 class="text-2xl lg:text-3xl font-bold text-gray-900">Sejarah Perusahaan</h2>
+                <p class="text-gray-600 leading-relaxed">
+                  ${config.company_name} didirikan pada tahun 2016 dengan visi menjadi perusahaan pengelolaan sampah terdepan di Indonesia. Berawal dari gudang kecil di pinggiran Jakarta, kini kami telah berkembang menjadi perusahaan dengan jangkauan 30+ kota di seluruh Indonesia.
+                </p>
+                <p class="text-gray-600 leading-relaxed">
+                  Dengan pengalaman lebih dari 8 tahun, kami telah mengelola lebih dari 1.5 juta kilogram sampah dan bermitra dengan 500+ bisnis di seluruh Indonesia. Komitmen kami adalah memberikan layanan terbaik dengan harga kompetitif.
+                </p>
+              </div>
+            </div>
+
+            <!-- Vision & Mission -->
+            <div class="grid md:grid-cols-2 gap-8 mb-20">
+              <div class="card-hover bg-gradient-to-br from-green-50 to-green-100 rounded-3xl p-8 border border-green-200">
+                <div class="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center text-3xl text-white mb-6 shadow-lg">👁️</div>
+                <h3 class="text-2xl font-bold text-gray-900 mb-4">Visi</h3>
+                <p class="text-gray-700 leading-relaxed">
+                  Menjadi perusahaan pengelolaan sampah terdepan yang berkontribusi nyata dalam menciptakan Indonesia bersih dan berkelanjutan pada tahun 2030.
+                </p>
+              </div>
+              <div class="card-hover bg-gradient-to-br from-orange-50 to-orange-100 rounded-3xl p-8 border border-orange-200">
+                <div class="w-16 h-16 bg-secondary rounded-2xl flex items-center justify-center text-3xl text-white mb-6 shadow-lg">🎯</div>
+                <h3 class="text-2xl font-bold text-gray-900 mb-4">Misi</h3>
+                <ul class="text-gray-700 space-y-3">
+                  <li class="flex items-start gap-2"><span class="text-secondary">✓</span> Menyediakan layanan pengelolaan sampah yang profesional dan terpercaya</li>
+                  <li class="flex items-start gap-2"><span class="text-secondary">✓</span> Memberikan harga terbaik dan transparan kepada pelanggan</li>
+                  <li class="flex items-start gap-2"><span class="text-secondary">✓</span> Mendukung program daur ulang dan ekonomi sirkular</li>
+                  <li class="flex items-start gap-2"><span class="text-secondary">✓</span> Menciptakan lapangan kerja dan pemberdayaan masyarakat</li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Organization Structure -->
+            <div class="mb-20">
+              <h2 class="text-2xl lg:text-3xl font-bold text-gray-900 text-center mb-12">Struktur Organisasi</h2>
+              <div class="flex flex-col items-center">
+                <div class="card-hover bg-gradient-to-br from-primary to-green-600 text-white rounded-2xl p-6 text-center shadow-xl mb-8">
+                  <div class="text-4xl mb-2">👔</div>
+                  <h4 class="font-bold text-lg">Direktur Utama</h4>
+                  <p class="text-green-100 text-sm">H. Ahmad Hidayat, S.E., M.M.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-4xl">
+                  <div class="card-hover bg-white rounded-2xl p-6 text-center shadow-lg border border-green-100">
+                    <div class="text-3xl mb-2">📊</div>
+                    <h4 class="font-bold text-gray-900">Manajer Operasional</h4>
+                    <p class="text-gray-500 text-sm">Budi Santoso, S.T.</p>
+                  </div>
+                  <div class="card-hover bg-white rounded-2xl p-6 text-center shadow-lg border border-orange-100">
+                    <div class="text-3xl mb-2">💰</div>
+                    <h4 class="font-bold text-gray-900">Manajer Keuangan</h4>
+                    <p class="text-gray-500 text-sm">Siti Rahmawati, S.Ak.</p>
+                  </div>
+                  <div class="card-hover bg-white rounded-2xl p-6 text-center shadow-lg border border-green-100">
+                    <div class="text-3xl mb-2">👥</div>
+                    <h4 class="font-bold text-gray-900">Manajer HRD</h4>
+                    <p class="text-gray-500 text-sm">Dewi Lestari, S.Psi.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Legality -->
+            <div class="bg-gradient-to-br from-gray-50 to-gray-100 rounded-3xl p-8 lg:p-12">
+              <h2 class="text-2xl lg:text-3xl font-bold text-gray-900 text-center mb-8">Legalitas Usaha</h2>
+              <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="bg-white rounded-xl p-6 text-center shadow-md">
+                  <div class="text-3xl mb-3">📜</div>
+                  <h4 class="font-semibold text-gray-900 mb-1">Akta Pendirian</h4>
+                  <p class="text-sm text-gray-500">No. 123/2016</p>
+                </div>
+                <div class="bg-white rounded-xl p-6 text-center shadow-md">
+                  <div class="text-3xl mb-3">🏛️</div>
+                  <h4 class="font-semibold text-gray-900 mb-1">NIB</h4>
+                  <p class="text-sm text-gray-500">1234567890123</p>
+                </div>
+                <div class="bg-white rounded-xl p-6 text-center shadow-md">
+                  <div class="text-3xl mb-3">📋</div>
+                  <h4 class="font-semibold text-gray-900 mb-1">SIUP</h4>
+                  <p class="text-sm text-gray-500">No. 503/SIUP/2016</p>
+                </div>
+                <div class="bg-white rounded-xl p-6 text-center shadow-md">
+                  <div class="text-3xl mb-3">🌿</div>
+                  <h4 class="font-semibold text-gray-900 mb-1">Izin Lingkungan</h4>
+                  <p class="text-sm text-gray-500">No. LH/2020/456</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderPricesPage() {
+      const categories = [...new Set(wasteTypes.map(w => w.category))];
+      
+      return `
+        <section class="py-12 lg:py-20">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <!-- Header -->
+            <div class="text-center mb-16">
+              <span class="inline-block px-4 py-2 bg-orange-100 text-secondary rounded-full text-sm font-medium mb-4">💰 Harga Terbaru</span>
+              <h1 class="text-3xl lg:text-5xl font-bold text-gray-900 mb-4">Daftar Harga Sampah</h1>
+              <p class="text-gray-600 max-w-2xl mx-auto">Harga kompetitif dan transparan untuk berbagai jenis sampah anorganik</p>
+              <p class="text-sm text-gray-500 mt-4">📅 Update terakhir: ${formatDate(new Date().toISOString())}</p>
+            </div>
+
+            <!-- Price Cards by Category -->
+            ${categories.map(category => `
+              <div class="mb-12">
+                <h2 class="text-2xl font-bold text-gray-900 mb-6 flex items-center gap-3">
+                  <span class="w-10 h-10 bg-gradient-to-br from-primary to-green-600 rounded-xl flex items-center justify-center text-white">
+                    ${category === 'Kertas' ? '📄' : category === 'Plastik' ? '🍶' : category === 'Logam' ? '🔩' : category === 'Kaca' ? '🫙' : '📱'}
+                  </span>
+                  ${category}
+                </h2>
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  ${wasteTypes.filter(w => w.category === category).map(waste => `
+                    <div class="card-hover bg-white rounded-2xl p-6 shadow-lg border border-gray-100">
+                      <div class="flex items-center gap-4 mb-4">
+                        <div class="w-14 h-14 bg-gradient-to-br from-green-100 to-green-200 rounded-2xl flex items-center justify-center text-3xl">
+                          ${waste.icon}
+                        </div>
+                        <div>
+                          <h3 class="font-bold text-gray-900">${waste.name}</h3>
+                          <p class="text-sm text-gray-500">${waste.category}</p>
+                        </div>
+                      </div>
+                      <div class="flex items-end justify-between">
+                        <div>
+                          <p class="text-3xl font-bold text-primary">${formatCurrency(waste.price)}</p>
+                          <p class="text-sm text-gray-500">per ${waste.unit}</p>
+                        </div>
+                        <span class="px-3 py-1 bg-green-100 text-green-700 text-xs font-medium rounded-full">Tersedia</span>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('')}
+
+            <!-- Info Box -->
+            <div class="bg-gradient-to-br from-orange-50 to-orange-100 rounded-3xl p-8 border border-orange-200">
+              <div class="flex items-start gap-4">
+                <div class="w-12 h-12 bg-secondary rounded-xl flex items-center justify-center text-2xl text-white flex-shrink-0">ℹ️</div>
+                <div>
+                  <h3 class="text-xl font-bold text-gray-900 mb-2">Informasi Penting</h3>
+                  <ul class="text-gray-700 space-y-2">
+                    <li>• Harga dapat berubah sewaktu-waktu sesuai kondisi pasar</li>
+                    <li>• Sampah harus dalam kondisi kering dan bersih</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderGalleryPage() {
+      return `
+        <section class="py-12 lg:py-20">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <!-- Header -->
+            <div class="text-center mb-16">
+              <span class="inline-block px-4 py-2 bg-green-100 text-primary rounded-full text-sm font-medium mb-4">📸 Dokumentasi</span>
+              <h1 class="text-3xl lg:text-5xl font-bold text-gray-900 mb-4">Galeri ${config.company_name}</h1>
+              <p class="text-gray-600 max-w-2xl mx-auto">Dokumentasi kegiatan dan fasilitas perusahaan kami</p>
+            </div>
+
+            <!-- Gallery Grid -->
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-4 lg:gap-6">
+              ${galleryItems.map((item, index) => `
+                <div class="card-hover group relative bg-gradient-to-br ${index % 2 === 0 ? 'from-green-100 to-green-200' : 'from-orange-100 to-orange-200'} rounded-2xl overflow-hidden aspect-square">
+                  <div class="absolute inset-0 flex items-center justify-center text-6xl lg:text-8xl opacity-50">
+                    ${item.type === 'video' ? '🎬' : '📷'}
+                  </div>
+                  <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div class="absolute bottom-0 left-0 right-0 p-4 text-white">
+                      <h3 class="font-semibold">${item.title}</h3>
+                      <p class="text-sm text-gray-300">${item.category}</p>
+                    </div>
+                  </div>
+                  ${item.type === 'video' ? '<div class="absolute top-3 right-3 w-8 h-8 bg-red-500 rounded-full flex items-center justify-center text-white text-sm">▶</div>' : ''}
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- Video Section -->
+            <div class="mt-16">
+              <h2 class="text-2xl font-bold text-gray-900 mb-8 text-center">🎥 Video Kegiatan</h2>
+              <div class="grid md:grid-cols-2 gap-8">
+                <div class="card-hover bg-gradient-to-br from-gray-800 to-gray-900 rounded-2xl aspect-video flex items-center justify-center">
+                  <div class="text-center text-white">
+                    <div class="text-6xl mb-4">▶️</div>
+                    <h3 class="font-semibold text-lg">Proses Sortir Sampah</h3>
+                    <p class="text-gray-400 text-sm">Durasi: 3:45</p>
+                  </div>
+                </div>
+                <div class="card-hover bg-gradient-to-br from-gray-800 to-gray-900 rounded-2xl aspect-video flex items-center justify-center">
+                  <div class="text-center text-white">
+                    <div class="text-6xl mb-4">▶️</div>
+                    <h3 class="font-semibold text-lg">Tour Fasilitas Gudang</h3>
+                    <p class="text-gray-400 text-sm">Durasi: 5:20</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderCareersPage() {
+      return `
+        <section class="py-12 lg:py-20">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <!-- Header -->
+            <div class="text-center mb-16">
+              <span class="inline-block px-4 py-2 bg-orange-100 text-secondary rounded-full text-sm font-medium mb-4">💼 Karir</span>
+              <h1 class="text-3xl lg:text-5xl font-bold text-gray-900 mb-4">Bergabung Bersama Kami</h1>
+              <p class="text-gray-600 max-w-2xl mx-auto">Jadilah bagian dari tim ${config.company_name} dan berkontribusi dalam menciptakan lingkungan yang lebih baik</p>
+            </div>
+
+            <!-- Job Openings -->
+            <div class="grid lg:grid-cols-2 gap-8 mb-16">
+              <div class="card-hover bg-white rounded-2xl p-6 shadow-lg border border-green-100">
+                <div class="flex items-center gap-4 mb-4">
+                  <div class="w-14 h-14 bg-gradient-to-br from-green-400 to-green-600 rounded-2xl flex items-center justify-center text-2xl text-white">👷</div>
+                  <div>
+                    <h3 class="font-bold text-xl text-gray-900">Operator Sortir</h3>
+                    <p class="text-gray-500">Full Time • Jakarta</p>
+                  </div>
+                </div>
+                <ul class="text-gray-600 space-y-2 mb-4 text-sm">
+                  <li>• Minimal SMA/SMK sederajat</li>
+                  <li>• Sehat jasmani dan rohani</li>
+                  <li>• Bersedia kerja shift</li>
+                </ul>
+                <p class="text-primary font-semibold">Rp 4.000.000 - Rp 5.000.000/bulan</p>
+              </div>
+              <div class="card-hover bg-white rounded-2xl p-6 shadow-lg border border-orange-100">
+                <div class="flex items-center gap-4 mb-4">
+                  <div class="w-14 h-14 bg-gradient-to-br from-orange-400 to-orange-600 rounded-2xl flex items-center justify-center text-2xl text-white">🚛</div>
+                  <div>
+                    <h3 class="font-bold text-xl text-gray-900">Driver</h3>
+                    <p class="text-gray-500">Full Time • Jakarta</p>
+                  </div>
+                </div>
+                <ul class="text-gray-600 space-y-2 mb-4 text-sm">
+                  <li>• Memiliki SIM B1</li>
+                  <li>• Pengalaman minimal 2 tahun</li>
+                  <li>• Mengenal area Jabodetabek</li>
+                </ul>
+                <p class="text-primary font-semibold">Rp 5.000.000 - Rp 6.500.000/bulan</p>
+              </div>
+              <div class="card-hover bg-white rounded-2xl p-6 shadow-lg border border-green-100">
+                <div class="flex items-center gap-4 mb-4">
+                  <div class="w-14 h-14 bg-gradient-to-br from-green-400 to-green-600 rounded-2xl flex items-center justify-center text-2xl text-white">💻</div>
+                  <div>
+                    <h3 class="font-bold text-xl text-gray-900">Admin Gudang</h3>
+                    <p class="text-gray-500">Full Time • Jakarta</p>
+                  </div>
+                </div>
+                <ul class="text-gray-600 space-y-2 mb-4 text-sm">
+                  <li>• Minimal D3 semua jurusan</li>
+                  <li>• Mahir Ms. Office</li>
+                  <li>• Teliti dan detail</li>
+                </ul>
+                <p class="text-primary font-semibold">Rp 4.500.000 - Rp 5.500.000/bulan</p>
+              </div>
+              <div class="card-hover bg-white rounded-2xl p-6 shadow-lg border border-orange-100">
+                <div class="flex items-center gap-4 mb-4">
+                  <div class="w-14 h-14 bg-gradient-to-br from-orange-400 to-orange-600 rounded-2xl flex items-center justify-center text-2xl text-white">📞</div>
+                  <div>
+                    <h3 class="font-bold text-xl text-gray-900">Customer Service</h3>
+                    <p class="text-gray-500">Full Time • Jakarta</p>
+                  </div>
+                </div>
+                <ul class="text-gray-600 space-y-2 mb-4 text-sm">
+                  <li>• Minimal SMA/SMK sederajat</li>
+                  <li>• Komunikatif dan ramah</li>
+                  <li>• Mampu bekerja dalam tim</li>
+                </ul>
+                <p class="text-primary font-semibold">Rp 4.000.000 - Rp 4.800.000/bulan</p>
+              </div>
+            </div>
+
+            <!-- Apply Form -->
+            <div class="bg-gradient-to-br from-green-50 to-orange-50 rounded-3xl p-8 lg:p-12">
+              <div class="max-w-2xl mx-auto">
+                <h2 class="text-2xl font-bold text-gray-900 text-center mb-2">📝 Form Lamaran Kerja</h2>
+                <p class="text-gray-600 text-center mb-8">Silakan login terlebih dahulu untuk melamar pekerjaan</p>
+                
+                <div class="text-center">
+                  <button onclick="openModal('login')" class="btn-primary px-8 py-4 text-white rounded-xl font-semibold shadow-lg text-lg">
+                    🔐 Login untuk Melamar
+                  </button>
+                  <p class="text-gray-500 mt-4">Belum punya akun? <a onclick="openModal('register')" class="text-primary font-semibold cursor-pointer hover:underline">Daftar di sini</a></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderFAQPage() {
+      return `
+        <section class="py-12 lg:py-20">
+          <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <!-- Header -->
+            <div class="text-center mb-16">
+              <span class="inline-block px-4 py-2 bg-green-100 text-primary rounded-full text-sm font-medium mb-4">❓ FAQ</span>
+              <h1 class="text-3xl lg:text-5xl font-bold text-gray-900 mb-4">Pertanyaan Umum</h1>
+              <p class="text-gray-600">Jawaban untuk pertanyaan yang sering diajukan</p>
+            </div>
+
+            <!-- FAQ List -->
+            <div class="space-y-4">
+              ${faqData.map((faq, index) => `
+                <div class="card-hover bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
+                  <button onclick="toggleFAQ(${index})" class="w-full px-6 py-5 text-left flex items-center justify-between gap-4" id="faq-btn-${index}">
+                    <span class="font-semibold text-gray-900 flex items-center gap-4">
+                      <span class="w-10 h-10 bg-gradient-to-br from-green-100 to-orange-100 rounded-lg flex items-center justify-center text-2xl flex-shrink-0">
+                        ${faq.icon}
+                      </span>
+                      <span>${faq.q}</span>
+                    </span>
+                    <svg class="w-5 h-5 text-gray-400 transform transition-transform faq-icon-${index} flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                  </button>
+                  <div class="px-6 pb-5 faq-content-${index} hidden">
+                    <p class="text-gray-600 pl-14">${faq.a}</p>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- Contact CTA -->
+            <div class="mt-16 bg-gradient-to-br from-primary to-green-600 rounded-3xl p-8 text-center text-white">
+              <h2 class="text-2xl font-bold mb-4">Masih ada pertanyaan?</h2>
+              <p class="text-green-100 mb-6">Tim kami siap membantu Anda</p>
+              <div class="flex flex-wrap justify-center gap-4">
+                <a href="tel:${config.contact_phone}" class="inline-flex items-center gap-2 px-6 py-3 bg-white text-primary rounded-xl font-semibold hover:bg-green-50 transition-all">
+                  📞 ${config.contact_phone}
+                </a>
+                <a href="mailto:${config.contact_email}" class="inline-flex items-center gap-2 px-6 py-3 bg-white/20 text-white rounded-xl font-semibold hover:bg-white/30 transition-all">
+                  ✉️ ${config.contact_email}
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderVisitorFooter() {
+      return `
+        <footer class="bg-gradient-to-br from-gray-900 to-gray-800 text-white">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+              <!-- Company Info -->
+              <div class="lg:col-span-2">
+                <div class="flex items-center gap-3 mb-4">
+                  <div class="w-12 h-12 gradient-bg rounded-xl flex items-center justify-center shadow-lg">
+                    <span class="text-white text-2xl">♻️</span>
+                  </div>
+                  <div>
+                    <h3 class="text-xl font-bold">${config.company_name}</h3>
+                    <p class="text-gray-400 text-sm">Sistem Informasi Sampah</p>
+                  </div>
+                </div>
+                <p class="text-gray-400 mb-6 max-w-md">${config.company_slogan}. Platform terpercaya untuk pengelolaan sampah berkelanjutan di Indonesia.</p>
+                <div class="flex gap-4">
+                  <a href="#" class="w-10 h-10 bg-white/10 rounded-lg flex items-center justify-center hover:bg-primary transition-colors">📷</a>
+                  <a href="#" class="w-10 h-10 bg-white/10 rounded-lg flex items-center justify-center hover:bg-primary transition-colors">📘</a>
+                  <a href="#" class="w-10 h-10 bg-white/10 rounded-lg flex items-center justify-center hover:bg-primary transition-colors">🎵</a>
+                  <a href="#" class="w-10 h-10 bg-white/10 rounded-lg flex items-center justify-center hover:bg-primary transition-colors">📱</a>
+                </div>
+              </div>
+
+              <!-- Quick Links -->
+              <div>
+                <h4 class="font-semibold text-lg mb-4">Menu</h4>
+                <ul class="space-y-3 text-gray-400">
+                  <li><a onclick="navigateTo('home')" class="hover:text-primary cursor-pointer transition-colors">Home</a></li>
+                  <li><a onclick="navigateTo('profile')" class="hover:text-primary cursor-pointer transition-colors">Profil</a></li>
+                  <li><a onclick="navigateTo('prices')" class="hover:text-primary cursor-pointer transition-colors">Harga Sampah</a></li>
+                  <li><a onclick="navigateTo('gallery')" class="hover:text-primary cursor-pointer transition-colors">Galeri</a></li>
+                  <li><a onclick="navigateTo('careers')" class="hover:text-primary cursor-pointer transition-colors">Karir</a></li>
+                </ul>
+              </div>
+
+              <!-- Contact -->
+              <div>
+                <h4 class="font-semibold text-lg mb-4">Kontak</h4>
+                <ul class="space-y-3 text-gray-400">
+                  <li class="flex items-center gap-2">📞 <span id="footer-phone">${config.contact_phone}</span></li>
+                  <li class="flex items-center gap-2">✉️ <span id="footer-email">${config.contact_email}</span></li>
+                  <li class="flex items-start gap-2">📍 <span>Jl. Daur Ulang No. 123<br>Jakarta Timur, 13450</span></li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="border-t border-gray-700 mt-12 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+              <p class="text-gray-500 text-sm">© 2025 ${config.company_name}. All rights reserved.</p>
+              <p class="text-gray-500 text-sm">Made with 💚 for a greener Indonesia</p>
+            </div>
+          </div>
+        </footer>
+      `;
+    }
+
+    // ============= ADMIN LAYOUT =============
+    function renderAdminLayout() {
+      return `
+        <div class="min-h-full flex">
+          ${renderAdminSidebar()}
+          <div class="flex-1 flex flex-col overflow-hidden">
+            ${renderAdminHeader()}
+            <main class="flex-1 overflow-auto bg-gray-50 p-6">
+              <div class="page-transition">
+                ${renderAdminPage()}
+              </div>
+            </main>
+          </div>
+        </div>
+        ${showModal ? renderModal() : ''}
+      `;
+    }
+
+    function renderAdminSidebar() {
+      const menuItems = [
+        { id: 'dashboard', label: 'Dashboard', icon: '📊' },
+        { id: 'transactions', label: 'Transaksi Sampah', icon: '💰' },
+        { id: 'reports', label: 'Laporan Keuangan', icon: '📈' },
+        { id: 'waste-types', label: 'Jenis & Harga', icon: '🏷️' },
+        { id: 'applicants', label: 'Pelamar Kerja', icon: '👥' },
+        { id: 'content', label: 'Konten Website', icon: '📝' },
+        { id: 'users', label: 'Pengguna', icon: '👤' },
+        { id: 'settings', label: 'Pengaturan', icon: '⚙️' }
+      ];
+
+      return `
+        <aside class="w-64 bg-white border-r border-gray-200 hidden lg:flex flex-col">
+          <div class="p-6 border-b border-gray-100">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="handleLogout()">
+              <div class="w-10 h-10 gradient-bg rounded-xl flex items-center justify-center">
+                <span class="text-white text-xl">♻️</span>
+              </div>
+              <div>
+                <h1 class="font-bold text-primary">${config.company_name}</h1>
+                <p class="text-xs text-gray-500">Admin Panel</p>
+              </div>
+            </div>
+          </div>
+          
+          <nav class="flex-1 py-4">
+            ${menuItems.map(item => `
+              <a onclick="navigateTo('${item.id}')" class="sidebar-item flex items-center gap-3 px-6 py-3 text-gray-700 cursor-pointer ${currentPage === item.id ? 'active bg-green-50 text-primary border-l-3 border-primary' : 'hover:bg-gray-50'}">
+                <span class="text-xl">${item.icon}</span>
+                <span class="font-medium">${item.label}</span>
+              </a>
+            `).join('')}
+          </nav>
+
+          <div class="p-4 border-t border-gray-100">
+            <button onclick="handleLogout()" class="w-full flex items-center gap-3 px-4 py-3 text-red-600 hover:bg-red-50 rounded-xl transition-colors">
+              <span class="text-xl">🚪</span>
+              <span class="font-medium">Logout</span>
+            </button>
+          </div>
+        </aside>
+      `;
+    }
+
+    function renderAdminHeader() {
+      return `
+        <header class="bg-white border-b border-gray-200 px-6 py-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h1 class="text-xl font-bold text-gray-900">${getPageTitle()}</h1>
+              <p class="text-sm text-gray-500">${formatDate(new Date().toISOString())}</p>
+            </div>
+            <div class="flex items-center gap-4">
+              <button class="relative p-2 text-gray-500 hover:text-primary hover:bg-green-50 rounded-xl transition-colors">
+                <span class="text-xl">🔔</span>
+                <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+              </button>
+              <div class="flex items-center gap-3 pl-4 border-l border-gray-200">
+                <div class="w-10 h-10 bg-gradient-to-br from-primary to-green-600 rounded-xl flex items-center justify-center text-white font-bold">
+                  ${currentUser?.name?.charAt(0) || 'A'}
+                </div>
+                <div class="hidden sm:block">
+                  <p class="font-medium text-gray-900">${currentUser?.name || 'Admin'}</p>
+                  <p class="text-xs text-gray-500">Administrator</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </header>
+      `;
+    }
+
+    function getPageTitle() {
+      const titles = {
+        'dashboard': 'Dashboard',
+        'transactions': 'Manajemen Transaksi Sampah',
+        'reports': 'Laporan Keuangan',
+        'waste-types': 'Manajemen Jenis & Harga Sampah',
+        'applicants': 'Manajemen Pelamar Kerja',
+        'content': 'Manajemen Konten Website',
+        'users': 'Manajemen Pengguna',
+        'settings': 'Pengaturan Website'
+      };
+      return titles[currentPage] || 'Dashboard';
+    }
+
+    function renderAdminPage() {
+      const pages = {
+        'dashboard': renderAdminDashboard,
+        'transactions': renderAdminTransactions,
+        'reports': renderAdminReports,
+        'waste-types': renderAdminWasteTypes,
+        'applicants': renderAdminApplicants,
+        'content': renderAdminContent,
+        'users': renderAdminUsers,
+        'settings': renderAdminSettings
+      };
+      return (pages[currentPage] || renderAdminDashboard)();
+    }
+
+    function renderAdminDashboard() {
+      const totalRevenue = transactions.reduce((sum, t) => sum + t.total, 0);
+      const totalWeight = transactions.reduce((sum, t) => sum + t.weight, 0);
+
+      return `
+        <div class="space-y-6">
+          <!-- Stats Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div class="stat-card rounded-2xl p-6 shadow-md border border-green-100">
+              <div class="flex items-center justify-between mb-4">
+                <div class="w-12 h-12 bg-gradient-to-br from-green-400 to-green-600 rounded-xl flex items-center justify-center text-2xl text-white">💰</div>
+                <span class="text-green-600 text-sm font-medium bg-green-100 px-2 py-1 rounded-full">+12%</span>
+              </div>
+              <h3 class="text-2xl font-bold text-gray-900">${formatCurrency(totalRevenue)}</h3>
+              <p class="text-gray-500 text-sm">Total Pendapatan</p>
+            </div>
+            <div class="stat-card rounded-2xl p-6 shadow-md border border-orange-100">
+              <div class="flex items-center justify-between mb-4">
+                <div class="w-12 h-12 bg-gradient-to-br from-orange-400 to-orange-600 rounded-xl flex items-center justify-center text-2xl text-white">📦</div>
+                <span class="text-orange-600 text-sm font-medium bg-orange-100 px-2 py-1 rounded-full">+8%</span>
+              </div>
+              <h3 class="text-2xl font-bold text-gray-900">${totalWeight.toLocaleString()} kg</h3>
+              <p class="text-gray-500 text-sm">Total Sampah</p>
+            </div>
+            <div class="stat-card rounded-2xl p-6 shadow-md border border-blue-100">
+              <div class="flex items-center justify-between mb-4">
+                <div class="w-12 h-12 bg-gradient-to-br from-blue-400 to-blue-600 rounded-xl flex items-center justify-center text-2xl text-white">📋</div>
+                <span class="text-blue-600 text-sm font-medium bg-blue-100 px-2 py-1 rounded-full">${transactions.length}</span>
+              </div>
+              <h3 class="text-2xl font-bold text-gray-900">${transactions.length}</h3>
+              <p class="text-gray-500 text-sm">Total Transaksi</p>
+            </div>
+            <div class="stat-card rounded-2xl p-6 shadow-md border border-purple-100">
+              <div class="flex items-center justify-between mb-4">
+                <div class="w-12 h-12 bg-gradient-to-br from-purple-400 to-purple-600 rounded-xl flex items-center justify-center text-2xl text-white">👥</div>
+                <span class="text-purple-600 text-sm font-medium bg-purple-100 px-2 py-1 rounded-full">${jobApplicants.filter(a => a.status === 'review').length} baru</span>
+              </div>
+              <h3 class="text-2xl font-bold text-gray-900">${jobApplicants.length}</h3>
+              <p class="text-gray-500 text-sm">Pelamar Kerja</p>
+            </div>
+          </div>
+
+          <!-- Charts & Tables -->
+          <div class="grid lg:grid-cols-2 gap-6">
+            <!-- Revenue Chart Placeholder -->
+            <div class="bg-white rounded-2xl p-6 shadow-md">
+              <h3 class="text-lg font-bold text-gray-900 mb-4">📈 Grafik Pendapatan Bulanan</h3>
+              <div class="h-64 bg-gradient-to-br from-green-50 to-orange-50 rounded-xl flex items-center justify-center">
+                <div class="text-center">
+                  <div class="text-5xl mb-2">📊</div>
+                  <p class="text-gray-500">Chart Visualization</p>
+                  <div class="flex justify-center gap-2 mt-4">
+                    ${['Jan', 'Feb', 'Mar', 'Apr', 'Mei'].map((m, i) => `
+                      <div class="flex flex-col items-center">
+                        <div class="w-8 bg-gradient-to-t from-primary to-green-400 rounded-t" style="height: ${40 + Math.random() * 60}px"></div>
+                        <span class="text-xs text-gray-500 mt-1">${m}</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Recent Transactions -->
+            <div class="bg-white rounded-2xl p-6 shadow-md">
+              <h3 class="text-lg font-bold text-gray-900 mb-4">🕐 Transaksi Terbaru</h3>
+              <div class="space-y-3">
+                ${transactions.slice(0, 5).map(t => `
+                  <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
+                    <div class="flex items-center gap-3">
+                      <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center text-lg">
+                        ${wasteTypes.find(w => w.name === t.wasteType)?.icon || '📦'}
+                      </div>
+                      <div>
+                        <p class="font-medium text-gray-900">${t.wasteType}</p>
+                        <p class="text-xs text-gray-500">${t.customer}</p>
+                      </div>
+                    </div>
+                    <div class="text-right">
+                      <p class="font-bold text-primary">${formatCurrency(t.total)}</p>
+                      <p class="text-xs text-gray-500">${t.weight} kg</p>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Activity -->
+          <div class="bg-white rounded-2xl p-6 shadow-md">
+            <h3 class="text-lg font-bold text-gray-900 mb-4">🔔 Aktivitas Terbaru</h3>
+            <div class="space-y-4">
+              <div class="flex items-start gap-4 p-4 bg-green-50 rounded-xl border-l-4 border-green-500">
+                <div class="text-2xl">✅</div>
+                <div>
+                  <p class="font-medium text-gray-900">Transaksi baru telah dicatat</p>
+                  <p class="text-sm text-gray-500">Kardus 150kg dari PT Maju Jaya - 5 menit yang lalu</p>
+                </div>
+              </div>
+              <div class="flex items-start gap-4 p-4 bg-orange-50 rounded-xl border-l-4 border-orange-500">
+                <div class="text-2xl">👤</div>
+                <div>
+                  <p class="font-medium text-gray-900">Pelamar kerja baru</p>
+                  <p class="text-sm text-gray-500">Dewi Lestari melamar posisi Customer Service - 1 jam yang lalu</p>
+                </div>
+              </div>
+              <div class="flex items-start gap-4 p-4 bg-blue-50 rounded-xl border-l-4 border-blue-500">
+                <div class="text-2xl">💵</div>
+                <div>
+                  <p class="font-medium text-gray-900">Harga sampah diperbarui</p>
+                  <p class="text-sm text-gray-500">Aluminium naik menjadi Rp 12.000/kg - 3 jam yang lalu</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminTransactions() {
+      return `
+        <div class="space-y-6">
+          <!-- Actions -->
+          <div class="flex flex-wrap gap-4 justify-between items-center">
+            <div class="flex gap-3">
+              <button onclick="openModal('add-transaction')" class="btn-primary px-6 py-3 text-white rounded-xl font-medium shadow-lg flex items-center gap-2">
+                <span>➕</span> Tambah Transaksi
+              </button>
+            </div>
+            <div class="flex gap-3">
+              <input type="date" class="px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary">
+              <select class="px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary">
+                <option>Semua Jenis</option>
+                ${[...new Set(wasteTypes.map(w => w.category))].map(c => `<option>${c}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <!-- Transactions Table -->
+          <div class="bg-white rounded-2xl shadow-md overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full">
+                <thead class="bg-gray-50 border-b border-gray-200">
+                  <tr>
+                    <th class="px-6 py-4 text-left text-sm font-semibold text-gray-900">ID</th>
+                    <th class="px-6 py-4 text-left text-sm font-semibold text-gray-900">Tanggal</th>
+                    <th class="px-6 py-4 text-left text-sm font-semibold text-gray-900">Jenis Sampah</th>
+                    <th class="px-6 py-4 text-left text-sm font-semibold text-gray-900">Berat</th>
+                    <th class="px-6 py-4 text-left text-sm font-semibold text-gray-900">Harga/kg</th>
+                    <th class="px-6 py-4 text-left text-sm font-semibold text-gray-900">Total</th>
+                    <th class="px-6 py-4 text-left text-sm font-semibold text-gray-900">Customer</th>
+                    <th class="px-6 py-4 text-center text-sm font-semibold text-gray-900">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                  ${transactions.map(t => `
+                    <tr class="table-row">
+                      <td class="px-6 py-4 text-sm text-gray-900">#${t.id.toString().padStart(4, '0')}</td>
+                      <td class="px-6 py-4 text-sm text-gray-600">${formatDate(t.date)}</td>
+                      <td class="px-6 py-4">
+                        <div class="flex items-center gap-2">
+                          <span class="text-lg">${wasteTypes.find(w => w.name === t.wasteType)?.icon || '📦'}</span>
+                          <span class="text-sm text-gray-900">${t.wasteType}</span>
+                        </div>
+                      </td>
+                      <td class="px-6 py-4 text-sm text-gray-900 font-medium">${t.weight} kg</td>
+                      <td class="px-6 py-4 text-sm text-gray-600">${formatCurrency(t.price)}</td>
+                      <td class="px-6 py-4 text-sm text-primary font-bold">${formatCurrency(t.total)}</td>
+                      <td class="px-6 py-4 text-sm text-gray-600">${t.customer}</td>
+                      <td class="px-6 py-4">
+                        <div class="flex justify-center gap-2">
+                          <button class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">✏️</button>
+                          <button class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors">🗑️</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminReports() {
+      const totalRevenue = transactions.reduce((sum, t) => sum + t.total, 0);
+      const totalWeight = transactions.reduce((sum, t) => sum + t.weight, 0);
+
+      return `
+        <div class="space-y-6">
+          <!-- Summary Cards -->
+          <div class="grid md:grid-cols-3 gap-6">
+            <div class="bg-gradient-to-br from-green-500 to-green-600 rounded-2xl p-6 text-white shadow-lg">
+              <h3 class="text-green-100 mb-2">Total Pendapatan</h3>
+              <p class="text-3xl font-bold">${formatCurrency(totalRevenue)}</p>
+              <p class="text-green-200 text-sm mt-2">Periode: Januari 2025</p>
+            </div>
+            <div class="bg-gradient-to-br from-orange-500 to-orange-600 rounded-2xl p-6 text-white shadow-lg">
+              <h3 class="text-orange-100 mb-2">Total Transaksi</h3>
+              <p class="text-3xl font-bold">${transactions.length}</p>
+              <p class="text-orange-200 text-sm mt-2">Transaksi tercatat</p>
+            </div>
+            <div class="bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl p-6 text-white shadow-lg">
+              <h3 class="text-blue-100 mb-2">Total Berat</h3>
+              <p class="text-3xl font-bold">${totalWeight.toLocaleString()} kg</p>
+              <p class="text-blue-200 text-sm mt-2">Sampah terkelola</p>
+            </div>
+          </div>
+
+          <!-- Report by Type -->
+          <div class="bg-white rounded-2xl p-6 shadow-md">
+            <h3 class="text-lg font-bold text-gray-900 mb-6">📊 Pendapatan per Jenis Sampah</h3>
+            <div class="space-y-4">
+              ${[...new Set(transactions.map(t => t.wasteType))].map(type => {
+                const typeTransactions = transactions.filter(t => t.wasteType === type);
+                const typeTotal = typeTransactions.reduce((sum, t) => sum + t.total, 0);
+                const typeWeight = typeTransactions.reduce((sum, t) => sum + t.weight, 0);
+                const percentage = (typeTotal / totalRevenue * 100).toFixed(1);
+                return `
+                  <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center text-2xl">
+                      ${wasteTypes.find(w => w.name === type)?.icon || '📦'}
+                    </div>
+                    <div class="flex-1">
+                      <div class="flex justify-between mb-1">
+                        <span class="font-medium text-gray-900">${type}</span>
+                        <span class="text-primary font-bold">${formatCurrency(typeTotal)}</span>
+                      </div>
+                      <div class="w-full bg-gray-200 rounded-full h-2">
+                        <div class="bg-gradient-to-r from-primary to-green-400 h-2 rounded-full" style="width: ${percentage}%"></div>
+                      </div>
+                      <p class="text-xs text-gray-500 mt-1">${typeWeight} kg • ${percentage}% dari total</p>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Download Actions -->
+          <div class="bg-white rounded-2xl p-6 shadow-md">
+            <h3 class="text-lg font-bold text-gray-900 mb-4">📥 Export Laporan</h3>
+            <div class="flex flex-wrap gap-4">
+              <button class="px-6 py-3 bg-green-100 text-primary rounded-xl font-medium hover:bg-green-200 transition-colors flex items-center gap-2">
+                <span>📊</span> Export Excel
+              </button>
+              <button class="px-6 py-3 bg-red-100 text-red-600 rounded-xl font-medium hover:bg-red-200 transition-colors flex items-center gap-2">
+                <span>📄</span> Export PDF
+              </button>
+              <button class="px-6 py-3 bg-blue-100 text-blue-600 rounded-xl font-medium hover:bg-blue-200 transition-colors flex items-center gap-2">
+                <span>🖨️</span> Print
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminWasteTypes() {
+      return `
+        <div class="space-y-6">
+          <!-- Actions -->
+          <div class="flex justify-between items-center">
+            <button onclick="openModal('add-waste-type')" class="btn-primary px-6 py-3 text-white rounded-xl font-medium shadow-lg flex items-center gap-2">
+              <span>➕</span> Tambah Jenis Sampah
+            </button>
+          </div>
+
+          <!-- Waste Types Grid -->
+          <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            ${wasteTypes.map(waste => `
+              <div class="card-hover bg-white rounded-2xl p-6 shadow-md border border-gray-100">
+                <div class="flex items-center justify-between mb-4">
+                  <div class="flex items-center gap-3">
+                    <div class="w-14 h-14 bg-gradient-to-br from-green-100 to-green-200 rounded-2xl flex items-center justify-center text-3xl">
+                      ${waste.icon}
+                    </div>
+                    <div>
+                      <h3 class="font-bold text-gray-900">${waste.name}</h3>
+                      <span class="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded-full">${waste.category}</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex items-end justify-between pt-4 border-t border-gray-100">
+                  <div>
+                    <p class="text-2xl font-bold text-primary">${formatCurrency(waste.price)}</p>
+                    <p class="text-sm text-gray-500">per ${waste.unit}</p>
+                  </div>
+                  <div class="flex gap-2">
+                    <button class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">✏️</button>
+                    <button class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors">🗑️</button>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminApplicants() {
+      return `
+        <div class="space-y-6">
+          <!-- Stats -->
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="bg-yellow-50 rounded-xl p-4 border border-yellow-200">
+              <p class="text-2xl font-bold text-yellow-600">${jobApplicants.filter(a => a.status === 'review').length}</p>
+              <p class="text-sm text-yellow-700">Direview</p>
+            </div>
+            <div class="bg-blue-50 rounded-xl p-4 border border-blue-200">
+              <p class="text-2xl font-bold text-blue-600">${jobApplicants.filter(a => a.status === 'interview').length}</p>
+              <p class="text-sm text-blue-700">Interview</p>
+            </div>
+            <div class="bg-green-50 rounded-xl p-4 border border-green-200">
+              <p class="text-2xl font-bold text-green-600">${jobApplicants.filter(a => a.status === 'accepted').length}</p>
+              <p class="text-sm text-green-700">Diterima</p>
+            </div>
+            <div class="bg-red-50 rounded-xl p-4 border border-red-200">
+              <p class="text-2xl font-bold text-red-600">${jobApplicants.filter(a => a.status === 'rejected').length}</p>
+              <p class="text-sm text-red-700">Ditolak</p>
+            </div>
+          </div>
+
+          <!-- Applicants Table -->
+          <div class="bg-white rounded-2xl shadow-md overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full">
+                <thead class="bg-gray-50 border-b border-gray-200">
+                  <tr>
+                    <th class="px-6 py-4 text-left text-sm font-semibold text-gray-900">Nama</th>
+                    <th class="px-6 py-4 text-left text-sm font-semibold text-gray-900">Posisi</th>
+                    <th class="px-6 py-4 text-left text-sm font-semibold text-gray-900">Kontak</th>
+                    <th class="px-6 py-4 text-left text-sm font-semibold text-gray-900">Tanggal</th>
+                    <th class="px-6 py-4 text-center text-sm font-semibold text-gray-900">Status</th>
+                    <th class="px-6 py-4 text-center text-sm font-semibold text-gray-900">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                  ${jobApplicants.map(applicant => `
+                    <tr class="table-row">
+                      <td class="px-6 py-4">
+                        <div class="flex items-center gap-3">
+                          <div class="w-10 h-10 bg-gradient-to-br from-primary to-green-600 rounded-xl flex items-center justify-center text-white font-bold">
+                            ${applicant.name.charAt(0)}
+                          </div>
+                          <div>
+                            <p class="font-medium text-gray-900">${applicant.name}</p>
+                            <p class="text-xs text-gray-500">${applicant.email}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="px-6 py-4 text-sm text-gray-900">${applicant.position}</td>
+                      <td class="px-6 py-4 text-sm text-gray-600">${applicant.phone}</td>
+                      <td class="px-6 py-4 text-sm text-gray-600">${formatDate(applicant.appliedDate)}</td>
+                      <td class="px-6 py-4 text-center">${getStatusBadge(applicant.status)}</td>
+                      <td class="px-6 py-4">
+                        <div class="flex justify-center gap-2">
+                          <button class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Lihat CV">📄</button>
+                          <button class="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors" title="Terima">✅</button>
+                          <button class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Tolak">❌</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminContent() {
+      return `
+        <div class="space-y-6">
+          <!-- Content Sections -->
+          <div class="grid md:grid-cols-2 gap-6">
+            <div class="card-hover bg-white rounded-2xl p-6 shadow-md">
+              <div class="flex items-center gap-4 mb-4">
+                <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center text-2xl">🏢</div>
+                <div>
+                  <h3 class="font-bold text-gray-900">Profil Perusahaan</h3>
+                  <p class="text-sm text-gray-500">Edit informasi perusahaan</p>
+                </div>
+              </div>
+              <button class="w-full py-2 text-primary border border-primary rounded-xl font-medium hover:bg-green-50 transition-colors">Edit Profil</button>
+            </div>
+
+            <div class="card-hover bg-white rounded-2xl p-6 shadow-md">
+              <div class="flex items-center gap-4 mb-4">
+                <div class="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center text-2xl">📸</div>
+                <div>
+                  <h3 class="font-bold text-gray-900">Galeri</h3>
+                  <p class="text-sm text-gray-500">${galleryItems.length} item</p>
+                </div>
+              </div>
+              <button class="w-full py-2 text-secondary border border-secondary rounded-xl font-medium hover:bg-orange-50 transition-colors">Kelola Galeri</button>
+            </div>
+
+            <div class="card-hover bg-white rounded-2xl p-6 shadow-md">
+              <div class="flex items-center gap-4 mb-4">
+                <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center text-2xl">❓</div>
+                <div>
+                  <h3 class="font-bold text-gray-900">FAQ</h3>
+                  <p class="text-sm text-gray-500">${faqData.length} pertanyaan</p>
+                </div>
+              </div>
+              <button class="w-full py-2 text-blue-600 border border-blue-600 rounded-xl font-medium hover:bg-blue-50 transition-colors">Kelola FAQ</button>
+            </div>
+
+            <div class="card-hover bg-white rounded-2xl p-6 shadow-md">
+              <div class="flex items-center gap-4 mb-4">
+                <div class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center text-2xl">💼</div>
+                <div>
+                  <h3 class="font-bold text-gray-900">Lowongan Kerja</h3>
+                  <p class="text-sm text-gray-500">4 posisi tersedia</p>
+                </div>
+              </div>
+              <button class="w-full py-2 text-purple-600 border border-purple-600 rounded-xl font-medium hover:bg-purple-50 transition-colors">Kelola Lowongan</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminUsers() {
+      return `
+        <div class="space-y-6">
+          <div class="bg-white rounded-2xl shadow-md overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full">
+                <thead class="bg-gray-50 border-b border-gray-200">
+                  <tr>
+                    <th class="px-6 py-4 text-left text-sm font-semibold text-gray-900">Pengguna</th>
+                    <th class="px-6 py-4 text-left text-sm font-semibold text-gray-900">Email</th>
+                    <th class="px-6 py-4 text-center text-sm font-semibold text-gray-900">Role</th>
+                    <th class="px-6 py-4 text-center text-sm font-semibold text-gray-900">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                  ${users.map(user => `
+                    <tr class="table-row">
+                      <td class="px-6 py-4">
+                        <div class="flex items-center gap-3">
+                          <div class="w-10 h-10 bg-gradient-to-br ${user.role === 'admin' ? 'from-primary to-green-600' : 'from-orange-400 to-orange-600'} rounded-xl flex items-center justify-center text-white font-bold">
+                            ${user.name.charAt(0)}
+                          </div>
+                          <span class="font-medium text-gray-900">${user.name}</span>
+                        </div>
+                      </td>
+                      <td class="px-6 py-4 text-sm text-gray-600">${user.email}</td>
+                      <td class="px-6 py-4 text-center">
+                        <span class="px-3 py-1 text-xs font-medium rounded-full ${user.role === 'admin' ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}">
+                          ${user.role === 'admin' ? '👑 Admin' : '👤 User'}
+                        </span>
+                      </td>
+                      <td class="px-6 py-4 text-center">
+                        <button class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors ${user.role === 'admin' ? 'opacity-50 cursor-not-allowed' : ''}" ${user.role === 'admin' ? 'disabled' : ''}>🗑️</button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminSettings() {
+      return `
+        <div class="space-y-6">
+          <div class="bg-white rounded-2xl p-6 shadow-md">
+            <h3 class="text-lg font-bold text-gray-900 mb-6">📞 Informasi Kontak</h3>
+            <div class="grid md:grid-cols-2 gap-6">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Nomor Telepon</label>
+                <input type="text" value="${config.contact_phone}" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                <input type="email" value="${config.contact_email}" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary">
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Alamat</label>
+                <textarea rows="2" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary">Jl. Daur Ulang No. 123, Jakarta Timur, 13450</textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-6 shadow-md">
+            <h3 class="text-lg font-bold text-gray-900 mb-6">🔗 Media Sosial</h3>
+            <div class="grid md:grid-cols-2 gap-6">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Instagram</label>
+                <input type="text" placeholder="@simbah_official" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Facebook</label>
+                <input type="text" placeholder="SIMBAH Official" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">TikTok</label>
+                <input type="text" placeholder="@simbah_id" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">WhatsApp</label>
+                <input type="text" placeholder="+62 812 3456 7890" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary">
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-6 shadow-md">
+            <h3 class="text-lg font-bold text-gray-900 mb-6">📍 Lokasi Google Maps</h3>
+            <div class="aspect-video bg-gray-100 rounded-xl mb-4 flex items-center justify-center">
+              <div class="text-center text-gray-500">
+                <div class="text-5xl mb-2">🗺️</div>
+                <p>Google Maps Embed</p>
+              </div>
+            </div>
+            <input type="text" placeholder="Masukkan embed code Google Maps" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary">
+          </div>
+
+          <div class="flex justify-end">
+            <button class="btn-primary px-8 py-3 text-white rounded-xl font-semibold shadow-lg">
+              💾 Simpan Perubahan
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // ============= APPLICANT LAYOUT =============
+    function renderApplicantLayout() {
+      return `
+        <div class="min-h-full flex flex-col">
+          ${renderApplicantHeader()}
+          <main class="flex-1 bg-gray-50 py-8">
+            <div class="max-w-4xl mx-auto px-4">
+              <div class="page-transition">
+                ${renderApplicantPage()}
+              </div>
+            </div>
+          </main>
+        </div>
+        ${showModal ? renderModal() : ''}
+      `;
+    }
+
+    function renderApplicantHeader() {
+      return `
+        <header class="bg-white border-b border-gray-200">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+              <div class="flex items-center gap-3 cursor-pointer" onclick="handleLogout()">
+                <div class="w-10 h-10 gradient-bg rounded-xl flex items-center justify-center">
+                  <span class="text-white text-xl">♻️</span>
+                </div>
+                <div>
+                  <h1 class="font-bold text-primary">${config.company_name}</h1>
+                  <p class="text-xs text-gray-500">Portal Pelamar</p>
+                </div>
+              </div>
+
+              <nav class="flex items-center gap-6">
+                <a onclick="navigateTo('profile-applicant')" class="text-gray-700 hover:text-primary font-medium cursor-pointer ${currentPage === 'profile-applicant' ? 'text-primary' : ''}">Data Diri</a>
+                <a onclick="navigateTo('tracking')" class="text-gray-700 hover:text-primary font-medium cursor-pointer ${currentPage === 'tracking' ? 'text-primary' : ''}">Tracking Lamaran</a>
+              </nav>
+
+              <div class="flex items-center gap-4">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 bg-gradient-to-br from-orange-400 to-orange-600 rounded-xl flex items-center justify-center text-white font-bold">
+                    ${currentUser?.name?.charAt(0) || 'U'}
+                  </div>
+                  <span class="font-medium text-gray-900 hidden sm:block">${currentUser?.name || 'User'}</span>
+                </div>
+                <button onclick="handleLogout()" class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors">🚪</button>
+              </div>
+            </div>
+          </div>
+        </header>
+      `;
+    }
+
+    function renderApplicantPage() {
+      const pages = {
+        'profile-applicant': renderApplicantProfile,
+        'tracking': renderApplicantTracking
+      };
+      return (pages[currentPage] || renderApplicantProfile)();
+    }
+
+    function renderApplicantProfile() {
+      return `
+        <div class="space-y-6">
+          <div class="bg-white rounded-2xl p-8 shadow-md">
+            <h2 class="text-xl font-bold text-gray-900 mb-6 flex items-center gap-3">
+              <span class="w-10 h-10 bg-primary rounded-xl flex items-center justify-center text-white">👤</span>
+              Data Diri
+            </h2>
+
+            <form class="space-y-6">
+              <div class="grid md:grid-cols-2 gap-6">
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">Nama Lengkap *</label>
+                  <input type="text" value="${currentUser?.name || ''}" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary" required>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">Email *</label>
+                  <input type="email" value="${currentUser?.email || ''}" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary" required>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">Tempat Lahir</label>
+                  <input type="text" placeholder="Jakarta" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary">
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">Tanggal Lahir</label>
+                  <input type="date" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary">
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">Nomor HP *</label>
+                  <input type="tel" placeholder="081234567890" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary" required>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">Jenis Kelamin</label>
+                  <select class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary">
+                    <option value="">Pilih</option>
+                    <option>Laki-laki</option>
+                    <option>Perempuan</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Alamat Lengkap</label>
+                <textarea rows="3" placeholder="Masukkan alamat lengkap" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary"></textarea>
+              </div>
+
+              <button type="submit" class="btn-primary px-8 py-3 text-white rounded-xl font-semibold shadow-lg" onclick="event.preventDefault(); showToast('Data berhasil disimpan!');">
+                💾 Simpan Data
+              </button>
+            </form>
+          </div>
+
+          <div class="bg-white rounded-2xl p-8 shadow-md">
+            <h2 class="text-xl font-bold text-gray-900 mb-6 flex items-center gap-3">
+              <span class="w-10 h-10 bg-secondary rounded-xl flex items-center justify-center text-white">📎</span>
+              Dokumen
+            </h2>
+
+            <div class="grid md:grid-cols-2 gap-6">
+              <div class="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:border-primary transition-colors cursor-pointer">
+                <div class="text-4xl mb-2">📄</div>
+                <h4 class="font-medium text-gray-900 mb-1">Upload CV</h4>
+                <p class="text-sm text-gray-500">PDF, DOC, DOCX (Max 5MB)</p>
+                <input type="file" class="hidden" accept=".pdf,.doc,.docx">
+              </div>
+              <div class="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:border-primary transition-colors cursor-pointer">
+                <div class="text-4xl mb-2">📷</div>
+                <h4 class="font-medium text-gray-900 mb-1">Upload Foto</h4>
+                <p class="text-sm text-gray-500">JPG, PNG (Max 2MB)</p>
+                <input type="file" class="hidden" accept=".jpg,.jpeg,.png">
+              </div>
+              <div class="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:border-primary transition-colors cursor-pointer">
+                <div class="text-4xl mb-2">🎓</div>
+                <h4 class="font-medium text-gray-900 mb-1">Upload Ijazah</h4>
+                <p class="text-sm text-gray-500">PDF, JPG, PNG (Max 5MB)</p>
+                <input type="file" class="hidden" accept=".pdf,.jpg,.jpeg,.png">
+              </div>
+              <div class="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:border-primary transition-colors cursor-pointer">
+                <div class="text-4xl mb-2">🪪</div>
+                <h4 class="font-medium text-gray-900 mb-1">Upload KTP</h4>
+                <p class="text-sm text-gray-500">PDF, JPG, PNG (Max 2MB)</p>
+                <input type="file" class="hidden" accept=".pdf,.jpg,.jpeg,.png">
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderApplicantTracking() {
+      const userApplication = jobApplicants.find(a => a.email === currentUser?.email);
+
+      return `
+        <div class="space-y-6">
+          ${userApplication ? `
+            <div class="bg-white rounded-2xl p-8 shadow-md">
+              <h2 class="text-xl font-bold text-gray-900 mb-6 flex items-center gap-3">
+                <span class="w-10 h-10 bg-primary rounded-xl flex items-center justify-center text-white">📋</span>
+                Status Lamaran Anda
+              </h2>
+
+              <div class="bg-gradient-to-br from-green-50 to-orange-50 rounded-2xl p-6 mb-8">
+                <div class="flex items-center justify-between mb-4">
+                  <div>
+                    <h3 class="font-bold text-xl text-gray-900">${userApplication.position}</h3>
+                    <p class="text-gray-500">Dilamar pada: ${formatDate(userApplication.appliedDate)}</p>
+                  </div>
+                  ${getStatusBadge(userApplication.status)}
+                </div>
+              </div>
+
+              <!-- Timeline -->
+              <div class="space-y-4">
+                <div class="flex items-start gap-4">
+                  <div class="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center text-white flex-shrink-0">✓</div>
+                  <div class="flex-1 pb-8 border-l-2 border-green-300 pl-6 -ml-5">
+                    <h4 class="font-semibold text-gray-900">Lamaran Terkirim</h4>
+                    <p class="text-sm text-gray-500">Lamaran Anda telah kami terima</p>
+                    <p class="text-xs text-gray-400 mt-1">${formatDate(userApplication.appliedDate)}</p>
+                  </div>
+                </div>
+                <div class="flex items-start gap-4">
+                  <div class="w-10 h-10 ${userApplication.status !== 'review' ? 'bg-green-500' : 'bg-yellow-500'} rounded-full flex items-center justify-center text-white flex-shrink-0">
+                    ${userApplication.status !== 'review' ? '✓' : '⏳'}
+                  </div>
+                  <div class="flex-1 pb-8 border-l-2 ${userApplication.status !== 'review' ? 'border-green-300' : 'border-gray-200'} pl-6 -ml-5">
+                    <h4 class="font-semibold text-gray-900">Dalam Review</h4>
+                    <p class="text-sm text-gray-500">Tim HR sedang meninjau lamaran Anda</p>
+                  </div>
+                </div>
+                <div class="flex items-start gap-4">
+                  <div class="w-10 h-10 ${['interview', 'accepted', 'rejected'].includes(userApplication.status) ? 'bg-green-500' : 'bg-gray-300'} rounded-full flex items-center justify-center text-white flex-shrink-0">
+                    ${['interview', 'accepted', 'rejected'].includes(userApplication.status) ? '✓' : '○'}
+                  </div>
+                  <div class="flex-1 pb-8 border-l-2 ${['accepted', 'rejected'].includes(userApplication.status) ? 'border-green-300' : 'border-gray-200'} pl-6 -ml-5">
+                    <h4 class="font-semibold text-gray-900">Interview</h4>
+                    <p class="text-sm text-gray-500">Tahap wawancara dengan tim</p>
+                  </div>
+                </div>
+                <div class="flex items-start gap-4">
+                  <div class="w-10 h-10 ${userApplication.status === 'accepted' ? 'bg-green-500' : userApplication.status === 'rejected' ? 'bg-red-500' : 'bg-gray-300'} rounded-full flex items-center justify-center text-white flex-shrink-0">
+                    ${userApplication.status === 'accepted' ? '✓' : userApplication.status === 'rejected' ? '✗' : '○'}
+                  </div>
+                  <div class="flex-1 pl-6 -ml-5">
+                    <h4 class="font-semibold text-gray-900">Keputusan Akhir</h4>
+                    <p class="text-sm text-gray-500">
+                      ${userApplication.status === 'accepted' ? 'Selamat! Anda diterima.' : userApplication.status === 'rejected' ? 'Mohon maaf, lamaran ditolak.' : 'Menunggu keputusan.'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ` : `
+            <div class="bg-white rounded-2xl p-12 shadow-md text-center">
+              <div class="text-6xl mb-4">📭</div>
+              <h2 class="text-xl font-bold text-gray-900 mb-2">Belum Ada Lamaran</h2>
+              <p class="text-gray-500 mb-6">Anda belum melamar pekerjaan apapun</p>
+              <button onclick="handleLogout(); navigateTo('careers');" class="btn-secondary px-8 py-3 text-white rounded-xl font-semibold shadow-lg">
+                Lihat Lowongan 🔍
+              </button>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // ============= MODAL =============
+    function renderModal() {
+      const modals = {
+        'login': renderLoginModal,
+        'register': renderRegisterModal,
+        'add-transaction': renderAddTransactionModal,
+        'add-waste-type': renderAddWasteTypeModal
+      };
+      return (modals[showModal] || (() => ''))();
+    }
+
+    function renderLoginModal() {
+      return `
+        <div class="fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4" onclick="if(event.target === this) closeModal()">
+          <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="gradient-bg p-6 text-white text-center">
+              <div class="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <span class="text-3xl">🔐</span>
+              </div>
+              <h2 class="text-2xl font-bold">Selamat Datang!</h2>
+              <p class="text-green-100">Masuk ke akun ${config.company_name} Anda</p>
+            </div>
+            <form class="p-8 space-y-6" onsubmit="handleLogin(event)">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                <input type="email" id="login-email" placeholder="email@example.com" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary" required>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                <input type="password" id="login-password" placeholder="••••••••" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary" required>
+              </div>
+              <button type="submit" class="w-full btn-primary py-4 text-white rounded-xl font-semibold shadow-lg text-lg">
+                Masuk
+              </button>
+              <p class="text-center text-gray-500">
+                Belum punya akun? <a onclick="showModal='register'; render();" class="text-primary font-semibold cursor-pointer hover:underline">Daftar di sini</a>
+              </p>
+              <div class="text-center text-xs text-gray-400">
+                Demo: admin@simbah.co.id / admin123 (Admin)<br>
+                budi@email.com / user123 (Pelamar)
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRegisterModal() {
+      return `
+        <div class="fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4" onclick="if(event.target === this) closeModal()">
+          <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden max-h-[90%] overflow-y-auto">
+            <div class="gradient-bg p-6 text-white text-center">
+              <div class="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <span class="text-3xl">📝</span>
+              </div>
+              <h2 class="text-2xl font-bold">Daftar Akun</h2>
+              <p class="text-green-100">Buat akun ${config.company_name} baru</p>
+            </div>
+            <form class="p-8 space-y-6" onsubmit="handleRegister(event)">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Nama Lengkap</label>
+                <input type="text" id="register-name" placeholder="Nama lengkap" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary" required>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                <input type="email" id="register-email" placeholder="email@example.com" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary" required>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                <input type="password" id="register-password" placeholder="Minimal 6 karakter" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary" required minlength="6">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Konfirmasi Password</label>
+                <input type="password" id="register-confirm" placeholder="Ulangi password" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary" required>
+              </div>
+              <button type="submit" class="w-full btn-secondary py-4 text-white rounded-xl font-semibold shadow-lg text-lg">
+                Daftar Sekarang
+              </button>
+              <p class="text-center text-gray-500">
+                Sudah punya akun? <a onclick="showModal='login'; render();" class="text-primary font-semibold cursor-pointer hover:underline">Masuk di sini</a>
+              </p>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAddTransactionModal() {
+      return `
+        <div class="fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4" onclick="if(event.target === this) closeModal()">
+          <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden">
+            <div class="bg-gradient-to-r from-primary to-green-600 p-6 text-white">
+              <h2 class="text-xl font-bold flex items-center gap-3">
+                <span>➕</span> Tambah Transaksi Baru
+              </h2>
+            </div>
+            <form class="p-8 space-y-6" onsubmit="event.preventDefault(); closeModal(); showToast('Transaksi berhasil ditambahkan!');">
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">Tanggal</label>
+                  <input type="date" value="${new Date().toISOString().split('T')[0]}" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary" required>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">Jenis Sampah</label>
+                  <select class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary" required>
+                    <option value="">Pilih jenis</option>
+                    ${wasteTypes.map(w => `<option value="${w.id}">${w.name} (${formatCurrency(w.price)}/kg)</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">Berat (kg)</label>
+                  <input type="number" placeholder="0" min="1" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary" required>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">Nama Customer</label>
+                  <input type="text" placeholder="Nama customer" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary" required>
+                </div>
+              </div>
+              <div class="flex gap-4">
+                <button type="button" onclick="closeModal()" class="flex-1 py-3 border border-gray-300 text-gray-700 rounded-xl font-medium hover:bg-gray-50 transition-colors">
+                  Batal
+                </button>
+                <button type="submit" class="flex-1 btn-primary py-3 text-white rounded-xl font-medium shadow-lg">
+                  Simpan
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAddWasteTypeModal() {
+      return `
+        <div class="fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4" onclick="if(event.target === this) closeModal()">
+          <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden">
+            <div class="bg-gradient-to-r from-secondary to-orange-600 p-6 text-white">
+              <h2 class="text-xl font-bold flex items-center gap-3">
+                <span>➕</span> Tambah Jenis Sampah Baru
+              </h2>
+            </div>
+            <form class="p-8 space-y-6" onsubmit="event.preventDefault(); closeModal(); showToast('Jenis sampah berhasil ditambahkan!');">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Nama Jenis Sampah</label>
+                <input type="text" placeholder="Contoh: Plastik PVC" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary" required>
+              </div>
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">Kategori</label>
+                  <select class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary" required>
+                    <option value="">Pilih kategori</option>
+                    <option>Kertas</option>
+                    <option>Plastik</option>
+                    <option>Logam</option>
+                    <option>Kaca</option>
+                    <option>Elektronik</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">Harga per kg</label>
+                  <input type="number" placeholder="0" min="0" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary" required>
+                </div>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Icon (Emoji)</label>
+                <input type="text" placeholder="📦" maxlength="2" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary text-2xl text-center">
+              </div>
+              <div class="flex gap-4">
+                <button type="button" onclick="closeModal()" class="flex-1 py-3 border border-gray-300 text-gray-700 rounded-xl font-medium hover:bg-gray-50 transition-colors">
+                  Batal
+                </button>
+                <button type="submit" class="flex-1 btn-secondary py-3 text-white rounded-xl font-medium shadow-lg">
+                  Simpan
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    // ============= EVENT HANDLERS =============
+    function navigateTo(page) {
+      currentPage = page;
+      showMobileMenu = false;
+      render();
+      window.scrollTo(0, 0);
+    }
+
+    function toggleMobileMenu() {
+      showMobileMenu = !showMobileMenu;
+      render();
+    }
+
+    function openModal(modal) {
+      showModal = modal;
+      render();
+    }
+
+    function closeModal() {
+      showModal = null;
+      render();
+    }
+
+    function toggleFAQ(index) {
+      const content = document.querySelector(`.faq-content-${index}`);
+      const icon = document.querySelector(`.faq-icon-${index}`);
+      if (content) {
+        content.classList.toggle('hidden');
+        if (icon) {
+          icon.classList.toggle('rotate-180');
+        }
+      }
+    }
+
+    function handleLogin(event) {
+      event.preventDefault();
+      const email = document.getElementById('login-email').value;
+      const password = document.getElementById('login-password').value;
+
+      const user = users.find(u => u.email === email && u.password === password);
+      if (user) {
+        isLoggedIn = true;
+        currentUser = user;
+        userRole = user.role;
+        currentView = user.role === 'admin' ? 'admin' : 'applicant';
+        currentPage = user.role === 'admin' ? 'dashboard' : 'profile-applicant';
+        closeModal();
+        showToast(`Selamat datang, ${user.name}!`);
+      } else {
+        showToast('Email atau password salah!', 'error');
+      }
+    }
+
+    function handleRegister(event) {
+      event.preventDefault();
+      const name = document.getElementById('register-name').value;
+      const email = document.getElementById('register-email').value;
+      const password = document.getElementById('register-password').value;
+      const confirm = document.getElementById('register-confirm').value;
+
+      if (password !== confirm) {
+        showToast('Password tidak cocok!', 'error');
+        return;
+      }
+
+      if (users.find(u => u.email === email)) {
+        showToast('Email sudah terdaftar!', 'error');
+        return;
+      }
+
+      const newUser = {
+        id: users.length + 1,
+        name,
+        email,
+        password,
+        role: 'applicant'
+      };
+      users.push(newUser);
+
+      isLoggedIn = true;
+      currentUser = newUser;
+      userRole = 'applicant';
+      currentView = 'applicant';
+      currentPage = 'profile-applicant';
+      closeModal();
+      showToast('Pendaftaran berhasil!');
+    }
+
+    function handleLogout() {
+      isLoggedIn = false;
+      currentUser = null;
+      userRole = null;
+      currentView = 'visitor';
+      currentPage = 'home';
+      showToast('Anda telah keluar');
+      render();
+    }
+
+    function showToast(message, type = 'success') {
+      const toast = document.createElement('div');
+      toast.className = `fixed bottom-6 right-6 px-6 py-4 rounded-xl shadow-2xl z-50 flex items-center gap-3 transform transition-all duration-300 ${type === 'success' ? 'bg-primary text-white' : 'bg-red-500 text-white'}`;
+      toast.innerHTML = `
+        <span class="text-xl">${type === 'success' ? '✅' : '❌'}</span>
+        <span class="font-medium">${message}</span>
+      `;
+      document.body.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(20px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    function attachEventListeners() {
+      // Event listeners are attached via onclick attributes
+    }
+
+    // ============= ELEMENT SDK INTEGRATION =============
+    async function onConfigChange(newConfig) {
+      config = { ...defaultConfig, ...newConfig };
+      
+      // Update header company name
+      const headerName = document.getElementById('header-company-name');
+      if (headerName) headerName.textContent = config.company_name;
+
+      // Update hero slogan
+      const heroSlogan = document.getElementById('hero-slogan');
+      if (heroSlogan) heroSlogan.textContent = config.company_slogan;
+
+      // Update footer elements
+      const footerPhone = document.getElementById('footer-phone');
+      if (footerPhone) footerPhone.textContent = config.contact_phone;
+
+      const footerEmail = document.getElementById('footer-email');
+      if (footerEmail) footerEmail.textContent = config.contact_email;
+
+      render();
+    }
+
+    function mapToCapabilities(config) {
+      return {
+        recolorables: [
+          {
+            get: () => config.background_color || defaultConfig.background_color,
+            set: (value) => { config.background_color = value; window.elementSdk.setConfig({ background_color: value }); }
+          },
+          {
+            get: () => config.surface_color || defaultConfig.surface_color,
+            set: (value) => { config.surface_color = value; window.elementSdk.setConfig({ surface_color: value }); }
+          },
+          {
+            get: () => config.text_color || defaultConfig.text_color,
+            set: (value) => { config.text_color = value; window.elementSdk.setConfig({ text_color: value }); }
+          },
+          {
+            get: () => config.primary_color || defaultConfig.primary_color,
+            set: (value) => { config.primary_color = value; window.elementSdk.setConfig({ primary_color: value }); }
+          },
+          {
+            get: () => config.secondary_color || defaultConfig.secondary_color,
+            set: (value) => { config.secondary_color = value; window.elementSdk.setConfig({ secondary_color: value }); }
+          }
+        ],
+        borderables: [],
+        fontEditable: {
+          get: () => config.font_family || defaultConfig.font_family,
+          set: (value) => { config.font_family = value; window.elementSdk.setConfig({ font_family: value }); }
+        },
+        fontSizeable: undefined
+      };
+    }
+
+    function mapToEditPanelValues(config) {
+      return new Map([
+        ['company_name', config.company_name || defaultConfig.company_name],
+        ['company_slogan', config.company_slogan || defaultConfig.company_slogan],
+        ['contact_phone', config.contact_phone || defaultConfig.contact_phone],
+        ['contact_email', config.contact_email || defaultConfig.contact_email]
+      ]);
+    }
+
+    // Initialize
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities,
+        mapToEditPanelValues
+      });
+    }
+
+    render();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9da7e6c233778950',t:'MTc3MzIwNDI0MC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
